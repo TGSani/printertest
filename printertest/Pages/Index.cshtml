@@ -1,0 +1,60 @@
+﻿@page
+@model YourProject.Pages.IndexModel
+
+<h1>Welkom op de indexpagina</h1>
+<p>Hier staat normale content...</p>
+
+<h2>Labels testen (mock data)</h2>
+<button onclick="printLabel('ORD-1001')">Print Verzending</button>
+<button onclick="printLabel('RET-2002')">Print Retour</button>
+<button onclick="printLabel('INT-3003')">Print Intern</button>
+
+<!-- Verborgen iframe voor print -->
+<iframe id="printFrame" style="display:none;"></iframe>
+
+<script>
+async function printLabel(orderId) {
+    try {
+        // 1️⃣ Data ophalen van API
+        const response = await fetch(`/api/Labels/${orderId}`);
+        const data = await response.json();
+
+        // 2️⃣ HTML voor label
+        const labelHtml = `
+            <div style="width:100mm; height:60mm; text-align:center; border:1px dashed #999; padding:5mm; font-family:Arial;">
+                <h3>${data.customer}</h3>
+                <p>${data.address}</p>
+                <p>Order #: ${data.orderNumber}</p>
+                ${data.labelType === "Retour" ? '<p style="color:red;">Retourlabel</p>' : ''}
+                ${data.labelType === "Intern" ? '<p style="color:blue;">Intern label</p>' : ''}
+                <svg id="barcode"></svg>
+            </div>
+            <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\/script>
+            <script>
+                JsBarcode("#barcode", "${data.barcode}", {
+                    format: "CODE128",
+                    width: 2,
+                    height: 40,
+                    displayValue: true,
+                    fontSize: 12
+                });
+            <\/script>
+        `;
+
+        // 3️⃣ Schrijf label naar iframe
+        const iframe = document.getElementById('printFrame');
+        const doc = iframe.contentWindow.document;
+        doc.open();
+        doc.write(labelHtml);
+        doc.close();
+
+        // 4️⃣ Print iframe
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+
+    } catch (error) {
+        alert("Fout bij ophalen of printen: " + error);
+        console.error(error);
+    }
+}
+</script>
